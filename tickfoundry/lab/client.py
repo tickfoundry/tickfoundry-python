@@ -2,7 +2,7 @@
 
 Topology: one origin, ``TICKFOUNDRY_LAB_URL``
 (default ``https://tickfoundry.com``). Control-plane routes (``/me``,
-``/grant``, ``/workspaces*``, ``/saved-analyses*``, ``/usage``, ``/export``)
+``/grant``, ``/usage``, ``/export``)
 take the ``tf_live_`` API key as a bearer; every engine route takes a
 short-lived grant minted from ``POST /api/lab/v1/grant`` (
 Ed25519 JWS, ``exp = iat + 600``). The engine answers ``401 GRANT_EXPIRED``
@@ -49,7 +49,7 @@ DEFAULT_LAB_URL = "https://tickfoundry.com"
 API_PREFIX = "/api/lab/v1"
 ARROW_MEDIA_TYPE = "application/vnd.apache.arrow.stream"
 #: Account routes, authenticated with the API key.
-WEB_ROUTES = ("me", "grant", "workspaces", "saved-analyses", "usage", "export")
+WEB_ROUTES = ("me", "grant", "usage", "export")
 #: Header the grant route requires; harmless on engine routes.
 REQUESTED_WITH = "tickfoundry-lab"
 #: Grant TTL assumed when the grant response carries no ``expires_at``.
@@ -185,9 +185,6 @@ class LabClient:
     def usage(self) -> dict[str, Any]:
         return self._json(self._request("GET", "usage", auth="api_key"))
 
-    def workspaces(self) -> Any:
-        return self._json(self._request("GET", "workspaces", auth="api_key"))
-
     # ---------------------------------------------------------------- catalog
     def catalog(self, venue: str, **query: Any) -> dict[str, Any]:
         """``GET /catalog?venue=...`` (``q``, ``family``, ``page``, ``page_size``)."""
@@ -322,12 +319,6 @@ class LabClient:
     def get_job(self, job_id: str) -> JobInfo:
         response = self._request("GET", f"jobs/{job_id}")
         return JobInfo.from_json(self._json(response), request_id=self.last_request_id)
-
-    def list_jobs(self, *, state: str | None = None, limit: int | None = None) -> list[JobInfo]:
-        params = {k: v for k, v in (("state", state), ("limit", limit)) if v is not None}
-        data = self._json(self._request("GET", "jobs", params=params))
-        rows = data.get("jobs", data) if isinstance(data, Mapping) else data
-        return [JobInfo.from_json(r, request_id=self.last_request_id) for r in rows if isinstance(r, Mapping)]
 
     def cancel_job(self, job_id: str) -> JobInfo | None:
         """``POST /jobs/{id}/cancel`` (202, idempotent). Returns the job when the body carries it."""

@@ -464,7 +464,7 @@ class LocalReplay:
         """Cost to move the book in force at ``t`` (or Hyperliquid ``block``) by ``cents``, ``odds`` or ``bps``.
 
         The book is ``snapshot_at`` / ``snapshot_at_block`` (the Lab's as-of rule); the number is
-        ``labcore.cost.cost_to_move``, the per-book figure of the TickFoundry cost-to-move index.
+        ``labcore.cost.cost_to_move``.
         Polymarket books are binary (``cents`` / ``odds`` / ``bps``); Hyperliquid books take ``bps``.
         A blocked or unavailable book has no cost (``status = "no_valid_book"``).
         """

@@ -23,7 +23,7 @@ try:  # execution cost and local replay (the Lab's own code); absent in a data-o
 except ImportError:  # pragma: no cover
     RoundTrip = SlicedOrder = round_trip = sliced_order = LabClient = LocalReplay = None  # type: ignore[assignment,misc]
 
-__version__ = "0.2.1"
+__version__ = "0.2.2"
 
 _clients: dict[str | None, Client] = {}
 

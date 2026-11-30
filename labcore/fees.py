@@ -11,12 +11,20 @@ these functions to price a hypothetical order, such as a simulated walk.
   we measured, 95.4% of 4,874 fee-paying fills matched this estimate within
   2%; on Protocol V2 markets the fee is set when the order is matched. Only
   the ``exponent = 1`` schedule is implemented; any other raises.
-- Kalshi: UNVERIFIED. ``0.07 x contracts x price x (1 - price)`` for a taker
-  and ``0.0175 x ...`` for a maker on series whose ``fee_type`` charges
-  makers, times the series' ``fee_multiplier``. These coefficients, the way
-  the multiplier applies and Kalshi's rounding (per fill, then per order) have
-  not been checked against Kalshi's published fee schedule; the estimate is
-  the unrounded amount and warns on use (``KALSHI_RULE_VERIFIED = False``).
+- Kalshi: ``0.07 x contracts x price x (1 - price)`` for a taker, times the
+  series' ``fee_multiplier``, and ``0.0175 x ...`` for a maker times a maker
+  multiplier, as in Kalshi's published fee schedule (effective 7 July 2026).
+  Checked against that schedule: both coefficients, and ``fee_multiplier`` as
+  the schedule's taker multiplier. Derived: the maker multiplier from the
+  series' ``fee_type`` (``quadratic`` 0, ``quadratic_with_maker_fees`` 1,
+  ``quadratic_with_combo_maker_fees`` 2; the 2 is inferred from the schedule's
+  combo row, maker 2 and taker 1). Not verified: whether ``fee_multiplier``
+  also scales the maker fee (the estimate multiplies it in), and Kalshi's
+  rounding (the schedule rounds up so that fee plus position cost is a whole
+  centicent, its worked example rounds to the cent, and Kalshi's API
+  documentation rounds each fill to $0.000001 with a per-order rebate to
+  $0.01). The estimate is the unrounded amount and warns on use, naming what
+  in that estimate is not verified (``KALSHI_RULE_VERIFIED = False``).
 - Hyperliquid: no estimate here; the fee is on every recorded fill.
 
 Rebates and volume tiers are not modelled.
@@ -60,33 +68,69 @@ def polymarket_fee_estimate(quantity: Any, price: Any, schedule: Mapping[str, An
 
 KALSHI_TAKER_RATE = Decimal("0.07")
 KALSHI_MAKER_RATE = Decimal("0.0175")
-#: The Kalshi coefficients, multiplier rule and rounding are not yet checked against Kalshi's schedule.
-KALSHI_RULE_VERIFIED = False
-KALSHI_UNVERIFIED = ("Kalshi fee estimate: the coefficients (0.07 taker, 0.0175 maker), the fee_multiplier rule and "
-                     "Kalshi's rounding are not verified against Kalshi's published fee schedule")
+#: Maker multiplier by the series' ``fee_type``; 0 and 1 follow the schedule, 2 (combos) is inferred from its combo row.
+KALSHI_MAKER_MULTIPLIER = {
+    "quadratic": Decimal(0),
+    "quadratic_with_maker_fees": Decimal(1),
+    "quadratic_with_combo_maker_fees": Decimal(2),
+}
+#: 0.07 taker and 0.0175 maker, as in Kalshi's published fee schedule.
+KALSHI_COEFFICIENTS_VERIFIED = True
+#: ``fee_multiplier`` is the schedule's taker multiplier.
+KALSHI_TAKER_MULTIPLIER_VERIFIED = True
+#: Derived from the schedule (the combo multiplier 2 inferred), not stated per ``fee_type`` by Kalshi.
+KALSHI_MAKER_BY_FEE_TYPE_VERIFIED = False
+#: Whether ``fee_multiplier`` also scales the maker fee is not known; the estimate multiplies it in.
+KALSHI_MAKER_SCALING_VERIFIED = False
+#: Kalshi's rounding is not applied; the estimate is the unrounded amount.
+KALSHI_ROUNDING_VERIFIED = False
+KALSHI_RULE_VERIFIED = all((KALSHI_COEFFICIENTS_VERIFIED, KALSHI_TAKER_MULTIPLIER_VERIFIED, KALSHI_MAKER_BY_FEE_TYPE_VERIFIED,
+                            KALSHI_MAKER_SCALING_VERIFIED, KALSHI_ROUNDING_VERIFIED))
+KALSHI_UNVERIFIED = ("Kalshi fee estimate: not verified against Kalshi's published fee schedule: the maker multiplier by "
+                     "fee_type (the combo multiplier 2 is inferred), whether fee_multiplier scales the maker fee, and "
+                     "Kalshi's rounding (the estimate is before it)")
+
+
+def _kalshi_unverified(maker_mult: Decimal | None, fee_type: str, multiplier: Decimal, taker: bool) -> str:
+    """The warning for one estimate: only the parts of the rule that estimate depends on and that are not verified."""
+    parts = []
+    if not taker:
+        if maker_mult is None:
+            parts.append(f"fee_type {fee_type!r} is not a known Kalshi fee type (a maker is charged x1 only if it contains 'maker')")
+        elif maker_mult == 2 and not KALSHI_MAKER_BY_FEE_TYPE_VERIFIED:
+            parts.append("the combo maker multiplier 2 (inferred from the schedule's combo row)")
+        if multiplier != 1 and not KALSHI_MAKER_SCALING_VERIFIED:
+            parts.append("whether fee_multiplier scales the maker fee")
+    if not KALSHI_ROUNDING_VERIFIED:
+        parts.append("Kalshi's rounding (the estimate is before it)")
+    return "Kalshi fee estimate: not verified against Kalshi's published fee schedule: " + "; ".join(parts)
 
 
 def kalshi_fee_estimate(contracts: Any, price: Any, *, fee_multiplier: Any = 1, fee_type: str = "quadratic", taker: bool = True) -> Decimal:
-    """UNVERIFIED estimate in dollars for ``contracts`` filled at YES ``price`` (dollars), before Kalshi's rounding.
+    """Estimate in dollars for ``contracts`` filled at YES ``price`` (dollars), before Kalshi's rounding.
 
-    A maker pays only on series whose ``fee_type`` contains ``maker``. Warns (``UserWarning``) while
-    ``KALSHI_RULE_VERIFIED`` is False.
+    A taker pays ``0.07 x fee_multiplier``; a maker ``0.0175 x`` the ``fee_type``'s maker multiplier
+    ``x fee_multiplier``. An unknown ``fee_type`` keeps the older rule (a maker pays x1 only if the
+    type contains ``maker``). Warns (``UserWarning``) while ``KALSHI_RULE_VERIFIED`` is False, naming
+    the unverified parts this estimate depends on.
     """
-    if not KALSHI_RULE_VERIFIED:
-        warnings.warn(KALSHI_UNVERIFIED, UserWarning, stacklevel=2)
+    fee_type = fee_type or ""
     with localcontext(DECIMAL_CONTEXT):
         c = _dec(contracts, "contracts")
         p = _dec(price, "price")
         m = _dec(fee_multiplier, "fee_multiplier")
         if c < 0 or not (0 <= p <= 1) or m < 0:
             raise ValueError("contracts and fee_multiplier must be >= 0 and price within [0, 1]")
+        maker_mult = KALSHI_MAKER_MULTIPLIER.get(fee_type)
+        if not KALSHI_RULE_VERIFIED:
+            warnings.warn(_kalshi_unverified(maker_mult, fee_type, m, taker), UserWarning, stacklevel=2)
         if taker:
-            rate = KALSHI_TAKER_RATE
-        elif "maker" in (fee_type or ""):
-            rate = KALSHI_MAKER_RATE
-        else:
+            return KALSHI_TAKER_RATE * c * p * (1 - p) * m
+        if maker_mult is None:
+            maker_mult = Decimal(1) if "maker" in fee_type else Decimal(0)
+        if maker_mult == 0:
             return Decimal(0)
-        return rate * c * p * (1 - p) * m
+        return KALSHI_MAKER_RATE * maker_mult * c * p * (1 - p) * m
 
 
 def walk_fee_estimate(fills: Iterable[Any], *, venue: str, schedule: Mapping[str, Any] | None = None, fee_multiplier: Any = 1,

@@ -16,12 +16,12 @@ Moves:
   by ``F``; the same amount of evidence at every price (binary books).
 - ``bps=N``: targets ``mid x (1 +- N / 10000)`` (any book).
 
-This is the per-book number behind the TickFoundry cost-to-move index, in
-exact decimal arithmetic. A side is ``capped`` when its last visible level is
-still inside the band and the venue's book on that side may be deeper than
-the levels visible here; the cost is then a lower bound. A locked or crossed
-book, or a missing side, has no mid and no cost (``status = no_valid_book``).
-It does not model queue position, hidden liquidity, refills or impact.
+This is the cost to move one book, in exact decimal arithmetic. A side is
+``capped`` when its last visible level is still inside the band and the
+venue's book on that side may be deeper than the levels visible here; the
+cost is then a lower bound. A locked or crossed book, or a missing side, has
+no mid and no cost (``status = no_valid_book``). It does not model queue
+position, hidden liquidity, refills or impact.
 """
 from __future__ import annotations
 

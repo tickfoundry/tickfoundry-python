@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+
+- Kalshi fee estimate: maker fee by fee type, coefficients checked against Kalshi's fee schedule; rounding not applied, still warns.
+- Hosted client: workspaces() and list_jobs() removed; the hosted Lab is replay only.
+
 ## 0.2.1
 
 The first public release.
@@ -9,4 +14,4 @@ The first public release.
 - The book over time: `LocalReplay.series`, `candles` and `snapshots`.
 - Venues: Polymarket and Hyperliquid throughout; Kalshi for data, replay and simulation. The Kalshi fee estimate is marked unverified and warns when used.
 
-Kalshi replay and simulation run in this package on downloaded Kalshi files. The hosted Lab adds Kalshi by the end of November 2026.
+Kalshi replay and simulation run in this package on downloaded Kalshi files.

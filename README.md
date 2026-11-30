@@ -82,7 +82,7 @@ tf.sliced_order(r, inst, t, "2026-08-19T21:10:00Z", side="buy", total_size="2000
 
 Every number walks the book as it was recorded. Your order never touched that book, so nothing models your own market impact, the book refilling after you, queue position or hidden liquidity; a sliced order's cost is a lower bound.
 
-Kalshi replay and simulation run in this package on downloaded Kalshi files. The hosted Lab adds Kalshi by the end of November 2026.
+Kalshi replay and simulation run in this package on downloaded Kalshi files.
 
 ## The book over time
 

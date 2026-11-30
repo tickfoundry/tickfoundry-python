@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tickfoundry"
-version = "0.2.1"
+version = "0.2.2"
 description = "TickFoundry Python SDK: pull historical order-book data for Polymarket, Kalshi and Hyperliquid into pandas, and price executions against the recorded book."
 readme = "README.md"
 requires-python = ">=3.11"
