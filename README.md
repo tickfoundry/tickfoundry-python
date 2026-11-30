@@ -20,10 +20,10 @@ With the optional Polars and DuckDB support (or just one of the two):
 pip install "tickfoundry[polars,duckdb] @ git+https://github.com/tickfoundry/tickfoundry-python"
 ```
 
-To fix a version, pin a commit. Version 0.2.1 is commit `1edfcaa`:
+To fix a version, pin a commit. Version 0.2.2 is commit `b422dc5`:
 
 ```
-pip install "git+https://github.com/tickfoundry/tickfoundry-python@1edfcaa5ff89998d9f6c70a94a5dedb2dccbed0f"
+pip install "git+https://github.com/tickfoundry/tickfoundry-python@b422dc55912d681a3dc545bb6a86390e2f7a5bde"
 ```
 
 To upgrade to the latest version later:
