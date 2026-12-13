@@ -2,6 +2,8 @@
 
 Pull historical order-book data for Polymarket, Kalshi and Hyperliquid into pandas, and price executions against the recorded book with the TickFoundry Lab's own code.
 
+What the data covers, with sample rows and plans: [Polymarket](https://tickfoundry.com/polymarket-historical-data), [Polymarket order book](https://tickfoundry.com/polymarket-order-book-data), [Kalshi](https://tickfoundry.com/kalshi-historical-data) and [Hyperliquid](https://tickfoundry.com/hyperliquid-historical-data).
+
 Status: alpha.
 
 The code is MIT-licensed (see LICENSE). The data you download is covered by your TickFoundry plan's data licence, not by this licence.
